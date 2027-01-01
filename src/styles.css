@@ -10,6 +10,7 @@
 /* Hallmark · waive 6b · Ledge hero head runs ten columns left, never centred · the brief's nine-word headline needs the width */
 
 @import 'tailwindcss';
+@import 'lenis/dist/lenis.css';
 @import './tokens.css';
 @import './base.css' layer(base);
 
