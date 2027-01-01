@@ -75,7 +75,7 @@ export function Hero({ services }: { services: Service[] }) {
         {services.map((s, i) => (
           <Photo
             key={s.slug}
-            photo={s.photo}
+            photo={s.heroPhoto ?? s.photo}
             slot={`hero-${s.slug}`}
             want={`A frame from Team Despond's own ${s.name.toLowerCase()} work, landscape, dark third at the bottom`}
             className={i === active ? 'hero__frame is-on' : 'hero__frame'}

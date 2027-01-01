@@ -77,7 +77,7 @@ function DollyStage({ id, line, photos, foot }: Props) {
       const frames: { mesh: InstanceType<typeof THREE.Mesh>; mat: InstanceType<typeof THREE.MeshBasicMaterial>; z: number; drift: number }[] = []
       const geometries: InstanceType<typeof THREE.PlaneGeometry>[] = []
       photos.forEach((ph, i) => {
-        const aspect = Math.min(1.6, Math.max(0.72, ph.width / ph.height))
+        const aspect = Math.min(1.8, Math.max(0.66, ph.width / ph.height))
         const geo = new THREE.PlaneGeometry(FRAME_H * aspect, FRAME_H)
         const mat = new THREE.MeshBasicMaterial({ color: 0x2a2420, transparent: true })
         loader.load(ph.src.replace('/1280px-', '/960px-'), (tex) => {

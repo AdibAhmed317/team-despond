@@ -3,7 +3,7 @@
 // file that changes when the data moves to the database.
 
 export type Photo = {
-  /** 1280px Commons thumbnail (or, later, a Firebase Storage URL). */
+  /** The 1280px file; srcSet() derives the 960 and 1920 ones from its name. */
   src: string
   width: number
   height: number
@@ -23,6 +23,8 @@ export type Service = {
   summary: string
   deliverables: string[]
   photo: Photo
+  /** A different frame for the home hero; `photo` is used when absent. */
+  heroPhoto?: Photo
 }
 
 export type Project = {
@@ -32,19 +34,42 @@ export type Project = {
   summary: string
   cover: Photo
   gallery: Photo[]
-  video?: { provider: 'youtube' | 'vimeo'; id: string }
+  /** Finished poster artwork, shown whole. The first one is the card on the Work page. */
+  posters?: Photo[]
+  video?:
+    | { provider: 'youtube' | 'vimeo'; id: string }
+    | { provider: 'file'; src: string; width: number; height: number }
+    | { provider: 'facebook'; href: string }
+  director?: string
   client?: string
   location?: string
   services?: string[]
   year?: number
   featured: boolean
-  /** Stand-in entry until Team Despond publishes real work from the admin. */
-  sample: boolean
 }
 
-// Stand-ins are Wikimedia Commons files, downloaded into public/photos at
-// 960/1280/1920 as `<key>-<width>.jpg` (file and path say where each came
-// from). `src` is filled in below from the object key.
+// The client's own frames live in public/photos/<key>/<width>px-<key>.jpg at
+// 960, 1280 and 1920 (never wider than the original). Film stills come from the
+// films' own thumbnails; the rest are frames from the videos in public/videos.
+const own = (key: string, width: number, height: number, alt: string, position?: string): Photo => ({
+  src: `/photos/${key}/1280px-${key}.jpg`,
+  width,
+  height,
+  alt,
+  position,
+})
+const hd = (key: string, alt: string, position?: string) => own(key, 1920, 1080, alt, position)
+
+const film = (key: string, width = 1920, height = 1080): Project['video'] => ({
+  provider: 'file',
+  src: `/videos/${key}.mp4`,
+  width,
+  height,
+})
+
+// Three photos are hotlinked from Wikimedia Commons with a credit: the night car
+// opens the hero because the client asked to keep it; the other two stand in until
+// Team Despond sends real estate work and a photo of the crew.
 const commons = (
   _file: string,
   _path: string,
@@ -55,10 +80,13 @@ const commons = (
   position?: string,
 ): Photo => ({ src: `https://upload.wikimedia.org/wikipedia/commons/thumb/${_path}/${_file}/1280px-${_file}`, width, height, alt, position, credit })
 
-/** srcset for the local stand-ins; other hosts (Firebase uploads) get none. */
-export function srcSet(src: string): string | undefined {
+/** srcset from the `1280px-` naming both sources share; any other URL gets none. */
+export function srcSet({ src, width }: Photo): string | undefined {
   if (!src.includes('/1280px-')) return undefined
-  return [960, 1280, 1920].map((w) => `${src.replace('/1280px-', `/${w}px-`)} ${w}w`).join(', ')
+  return [960, 1280, 1920]
+    .filter((w) => w <= width)
+    .map((w) => `${src.replace('/1280px-', `/${w}px-`)} ${w}w`)
+    .join(', ')
 }
 
 export const photos = {
@@ -67,16 +95,6 @@ export const photos = {
     "A 1970s sedan parked on a lit street at night, at the site of a film shoot",
     { name: "Mr.choppers", href: "https://commons.wikimedia.org/wiki/File:1975_Plymouth_Valiant_Brougham_in_brown,_by_night.jpg", license: 'CC BY-SA 3.0' },
     '55% 60%',
-  ),
-  cinemaCamera: commons(
-    'Blackmagic_Design_Pocket_Cinema_Camera_4K_%2849140283266%29.jpg', 'c/c5', 5472, 3648,
-    "A compact cinema camera body in close-up on a dark ground",
-    { name: "Dennis Dudda", href: "https://commons.wikimedia.org/wiki/File:Blackmagic_Design_Pocket_Cinema_Camera_4K_(49140283266).jpg", license: 'CC BY 2.0' },
-  ),
-  clapper: commons(
-    '11_fifty_9.jpg', '9/9b', 5472, 3648,
-    "A clapperboard held up on the set of a short film",
-    { name: "Chris K Udoh", href: "https://commons.wikimedia.org/wiki/File:11_fifty_9.jpg", license: 'CC BY-SA 4.0' },
   ),
   cameraCrew: commons(
     'Filming_of_Transformers_at_Edwards_AFB_2007-02-28_1.jpg', '2/29', 2448, 1944,
@@ -88,62 +106,6 @@ export const photos = {
     "Bondi Beach and its suburb seen from a drone above the water",
     { name: "Nick Ang", href: "https://commons.wikimedia.org/wiki/File:Bondi_from_above.jpg", license: 'CC BY-SA 4.0' },
     '50% 55%',
-  ),
-  kitchen: commons(
-    'Modern_luxury_living_room_with_kitchen_interior.jpg', 'a/a0', 7360, 4912,
-    "An open-plan living room and kitchen with dark joinery",
-    { name: "Shixart1985", href: "https://commons.wikimedia.org/wiki/File:Modern_luxury_living_room_with_kitchen_interior.jpg", license: 'CC BY 2.0' },
-  ),
-  livingRoom: commons(
-    'Living_Room%2C_Paul_Schweiker_House_and_Studio%2C_Meacham_Road%2C_Schaumburg%2C_IL_-_54210620494.jpg', '0/0b', 5712, 4284,
-    "A modernist living room with timber ceiling beams and a long window",
-    { name: "w_lemay", href: "https://commons.wikimedia.org/wiki/File:Living_Room,_Paul_Schweiker_House_and_Studio,_Meacham_Road,_Schaumburg,_IL_-_54210620494.jpg", license: 'CC BY-SA 2.0' },
-  ),
-  nswHouse: commons(
-    'Minimalist_Modern_Residential_Architecture_in_Flemington%2C_New_South_Wales.jpg', '2/27', 5231, 3712,
-    "A minimalist two-storey house in Flemington, New South Wales",
-    { name: "Sardaka", href: "https://commons.wikimedia.org/wiki/File:Minimalist_Modern_Residential_Architecture_in_Flemington,_New_South_Wales.jpg", license: 'CC BY-SA 4.0' },
-  ),
-  dessert: commons(
-    'Dessert_Mango_Sorbet_%26_Chocolate_Musse_Timbal_%288695093975%29.jpg', 'c/c5', 4047, 2698,
-    "A plated dessert of mango sorbet and chocolate mousse on a dark table",
-    { name: "Prayitno", href: "https://commons.wikimedia.org/wiki/File:Dessert_Mango_Sorbet_%26_Chocolate_Musse_Timbal_(8695093975).jpg", license: 'CC BY 2.0' },
-  ),
-  diningRoom: commons(
-    'Interior_of_restaurant_Faro_in_Ruoholahti%2C_Helsinki.jpg', 'c/cf', 4032, 3024,
-    "A restaurant dining room lit for a November evening",
-    { name: "JIP", href: "https://commons.wikimedia.org/wiki/File:Interior_of_restaurant_Faro_in_Ruoholahti,_Helsinki.jpg", license: 'CC BY-SA 4.0' },
-  ),
-  lattePour: commons(
-    'Latte_art_3.jpg', 'c/c6', 3442, 2290,
-    "Milk poured into a latte, the rosetta forming",
-    { name: "Kim Sanso", href: "https://commons.wikimedia.org/wiki/File:Latte_art_3.jpg", license: 'CC0' },
-  ),
-  latteHands: commons(
-    'Latte_art_4.jpg', '8/8a', 3827, 2547,
-    "Two hands holding a finished latte",
-    { name: "Kim Sanso", href: "https://commons.wikimedia.org/wiki/File:Latte_art_4.jpg", license: 'CC0' },
-  ),
-  goldWatch: commons(
-    'Corum_Coin_Watch-P5200012-black.jpg', '4/40', 3000, 3000,
-    "A gold coin watch lit on a black ground",
-    { name: "Rama", href: "https://commons.wikimedia.org/wiki/File:Corum_Coin_Watch-P5200012-black.jpg", license: 'CC BY-SA 3.0 fr' },
-    '50% 50%',
-  ),
-  watch: commons(
-    'Fashion-wristwatch-time-watch_%2824217032812%29.jpg', '0/04', 5616, 3744,
-    "A steel wristwatch lying on dark wood",
-    { name: "Pixel.la", href: "https://commons.wikimedia.org/wiki/File:Fashion-wristwatch-time-watch_(24217032812).jpg", license: 'CC0' },
-  ),
-  perfume: commons(
-    'Perfume_glass_bottle.jpg', '7/79', 3648, 2736,
-    "A ribbed glass perfume bottle with a black cap",
-    { name: "Santeri Viinamäki", href: "https://commons.wikimedia.org/wiki/File:Perfume_glass_bottle.jpg", license: 'CC BY-SA 4.0' },
-  ),
-  cosmetics: commons(
-    'Sada_LOBEY_2019.jpg', 'c/c8', 4360, 3352,
-    "A skincare range of bottles and jars shot in the studio",
-    { name: "LobeyLabs", href: "https://commons.wikimedia.org/wiki/File:Sada_LOBEY_2019.jpg", license: 'CC BY-SA 4.0' },
   ),
 } satisfies Record<string, Photo>
 
@@ -158,7 +120,8 @@ export const services: Service[] = [
       'Commercial films and promotional videos',
       'Creative storytelling and visual production',
     ],
-    photo: photos.filmNight,
+    photo: hd('onneshon', 'A printed portrait burning on a road among red petals, in the film Onneshon', '60% 70%'),
+    heroPhoto: photos.filmNight,
   },
   {
     slug: 'real-estate',
@@ -183,7 +146,7 @@ export const services: Service[] = [
       'Restaurant and café promotional videos',
       'Social media reels and commercial ads',
     ],
-    photo: photos.dessert,
+    photo: hd('himalayan-1', 'A red tray of dishes and drinks held out by the crew at Himalayan Sukuti House', '60% 60%'),
   },
   {
     slug: 'products',
@@ -195,92 +158,213 @@ export const services: Service[] = [
       'Commercial product videos and ads',
       'Promotional content for social media',
     ],
-    photo: photos.goldWatch,
+    photo: hd('khamrah-1', 'A hand pressing the atomiser of a cut-glass perfume bottle against blue light', '40% 60%'),
   },
 ]
 
 export const serviceBySlug = (slug: string) => services.find((s) => s.slug === slug)
 
-// Stand-in projects: no clients, no claims. Replaced from the admin.
+// Team Despond's own work. Facts come from the posters, the videos and their
+// published descriptions; anything those do not say is left out.
 export const projects: Project[] = [
   {
-    slug: 'evening-sitting',
-    title: 'The evening sitting',
-    category: 'restaurants-cafes',
-    summary: "A dining room lit for its last sitting: venue stills, plated dishes and a short reel for social.",
-    cover: photos.diningRoom,
-    gallery: [photos.dessert, photos.lattePour],
-    location: 'Sydney',
-    services: ['Venue photography', 'Menu photography', 'Social reel'],
-    featured: true,
-    sample: true,
-  },
-  {
-    slug: 'above-bondi',
-    title: 'Above Bondi',
-    category: 'real-estate',
-    summary: "Drone stills and a slow aerial pass placing a listing against the beach around it.",
-    cover: photos.bondi,
-    gallery: [photos.nswHouse, photos.kitchen, photos.livingRoom],
-    location: 'Bondi, Sydney',
-    services: ['Drone photography', 'Drone video', 'Exterior photography'],
-    featured: true,
-    sample: true,
-  },
-  {
-    slug: 'gold-on-black',
-    title: 'Gold on black',
-    category: 'products',
-    summary: "Studio stills of small objects on black, lit to show the metal.",
-    cover: photos.goldWatch,
-    gallery: [photos.watch, photos.perfume, photos.cosmetics],
-    services: ['Studio photography', 'Product video'],
-    featured: true,
-    sample: true,
-  },
-  {
-    slug: 'night-exterior',
-    title: 'Night exterior',
+    slug: 'odwoito',
+    title: 'Odwoito',
     category: 'film',
-    summary: "A period street scene, shot after dark with practical light.",
-    cover: photos.filmNight,
-    gallery: [photos.cinemaCamera, photos.clapper, photos.cameraCrew],
+    summary: 'A short film. Trapped in a limbo, time is running out.',
+    cover: hd('odwoito', 'A man with long curly hair and glasses smoking on a stairwell, in the film Odwoito', '50% 35%'),
+    gallery: [],
+    posters: [
+      own('odwoito-poster-1', 6000, 9000, 'Odwoito poster: three faces in a red and teal spiral'),
+      own('odwoito-poster-2', 3000, 4500, 'Odwoito poster: figures standing on towers made of the Bangla title'),
+      own('odwoito-title', 2603, 2603, 'Odwoito title design in white with a cyan glow on black'),
+    ],
+    video: { provider: 'facebook', href: 'https://www.facebook.com/footprintfilmproduction/videos/601250479122785/' },
+    director: 'Foysal Malik Rochi',
     services: ['Short film'],
     featured: true,
-    sample: true,
   },
   {
-    slug: 'first-pour',
-    title: 'First pour',
+    slug: 'himalayan-sukuti-house',
+    title: 'Himalayan Sukuti House',
     category: 'restaurants-cafes',
-    summary: "A café menu and its coffee, shot one cup at a time.",
-    cover: photos.lattePour,
-    gallery: [photos.latteHands],
-    location: 'Sydney',
-    services: ['Menu photography', 'Social reel'],
-    featured: false,
-    sample: true,
+    summary: 'A night at the food truck, from the first cut of the knife to the full tray.',
+    cover: hd('himalayan-1', 'A red tray of dishes and drinks held out by the crew', '60% 60%'),
+    gallery: [
+      hd('himalayan-2', 'Sauce spread over a flatbread with a spoon'),
+      hd('himalayan-3', 'Herbs falling onto a heaped plate'),
+      hd('himalayan-4', 'Three of the crew presenting a tray of food'),
+    ],
+    video: film('himalayan-sukuti-house'),
+    services: ['Promotional video'],
+    featured: true,
   },
   {
-    slug: 'open-plan',
-    title: 'Open plan',
-    category: 'real-estate',
-    summary: "Interiors for a listing: the kitchen, the living room and the light between them.",
-    cover: photos.kitchen,
-    gallery: [photos.livingRoom, photos.nswHouse],
-    location: 'Sydney',
-    services: ['Interior photography', 'Walkthrough video'],
-    featured: false,
-    sample: true,
+    slug: 'khamrah-qahwa',
+    title: 'Khamrah Qahwa',
+    category: 'products',
+    summary: 'A perfume film: cut glass, amber and a slow change of light.',
+    cover: hd('khamrah-1', 'A hand pressing the atomiser of a cut-glass perfume bottle against blue light', '40% 60%'),
+    gallery: [
+      hd('khamrah-2', 'The cap lifting off the amber bottle'),
+      hd('khamrah-3', 'The capped bottle in front of blue light'),
+      hd('khamrah-4', 'The bottle in its box against warm bokeh'),
+    ],
+    video: film('khamrah-qahwa'),
+    services: ['Product video'],
+    featured: true,
   },
-];
+  {
+    slug: 'opor-prishtha',
+    title: 'Opor Prishtha',
+    category: 'film',
+    summary: 'A psychological thriller web film, from the makers of Otindriyo.',
+    cover: own('opor-prishtha', 1280, 720, 'Key art for Opor Prishtha: three of the cast against a blue wash', '50% 20%'),
+    gallery: [],
+    posters: [own('opor-prishtha-poster', 2922, 4383, 'Opor Prishtha poster: a man holding a glass of tea, blood at its foot')],
+    video: { provider: 'youtube', id: '6V4emp3KHzI' },
+    director: 'Foysal Malik Rochi, Rafi Ahmed Reon',
+    services: ['Web film'],
+    year: 2023,
+    featured: true,
+  },
+  {
+    slug: 'hotdog-mate',
+    title: 'Hotdog Mate',
+    category: 'restaurants-cafes',
+    summary: 'A food truck after dark: the fryer, the grill and the hot dog that leaves the window.',
+    cover: hd('hotdog-1', 'Mustard poured along a loaded hot dog in a gloved hand', '50% 50%'),
+    gallery: [
+      hd('hotdog-2', 'The Hotdog Mate truck lit up at night'),
+      hd('hotdog-3', 'A finished hot dog in its tray on the counter'),
+      hd('hotdog-4', 'Chips and onion rings in the fryer'),
+    ],
+    video: film('hotdog-mate'),
+    services: ['Promotional video'],
+    featured: true,
+  },
+  {
+    slug: 'otindriyo',
+    title: 'Otindriyo',
+    category: 'film',
+    summary: 'A supernatural mystery thriller web film. Every campus has a few stories of its own.',
+    cover: own('otindriyo', 1280, 720, 'Key art for Otindriyo: a face marked by red handprints', '20% 30%'),
+    gallery: [],
+    posters: [
+      own('otindriyo-poster-1', 3000, 4500, 'Otindriyo poster: three faces and red handprints on black'),
+      own('otindriyo-poster-2', 3000, 4500, 'Otindriyo poster: cracked glasses over a red ground'),
+    ],
+    video: { provider: 'youtube', id: '3BW4bwaIyqA' },
+    director: 'Foysal Malik Rochi, Rafi Ahmed Reon',
+    services: ['Web film'],
+    year: 2022,
+    featured: false,
+  },
+  {
+    slug: 'tomato-sauce',
+    title: 'Tomato sauce',
+    category: 'products',
+    summary: 'One bottle, a handful of tomatoes and a camera that will not sit still.',
+    cover: hd('tomato-1', 'A bottle of tomato sauce standing among tomatoes'),
+    gallery: [
+      hd('tomato-2', 'The bottle between tomatoes close to the lens'),
+      hd('tomato-3', 'The bottle tilted among tomatoes'),
+      hd('tomato-4', 'Sauce over fried chicken in a dark bowl'),
+    ],
+    video: film('tomato-sauce'),
+    services: ['Product video'],
+    featured: false,
+  },
+  {
+    slug: 'onneshon',
+    title: 'Onneshon',
+    category: 'film',
+    summary: 'A poem by Rafi Ahmed Reon, put on screen and recited by Nirupom Ikhtier Hridoy.',
+    cover: hd('onneshon', 'A printed portrait burning on a road among red petals', '60% 70%'),
+    gallery: [],
+    posters: [own('onneshon-poster', 1365, 2048, 'Onneshon poster: a woman in a white and red sari')],
+    video: { provider: 'facebook', href: 'https://www.facebook.com/despondteam/videos/282534380840250/' },
+    services: ['Short film'],
+    featured: false,
+  },
+  {
+    slug: 'making-pizza',
+    title: 'Making pizza',
+    category: 'restaurants-cafes',
+    summary: 'Dough, sauce, cheese: a pizza made by hand, shot close.',
+    cover: hd('pizza-1', 'Grated cheese over a sauced pizza base'),
+    gallery: [
+      hd('pizza-2', 'A gloved hand pressing a ball of dough'),
+      hd('pizza-3', 'Chicken turned through spices in a white bowl'),
+      hd('pizza-4', 'Sliced tomato laid over the cheese'),
+    ],
+    video: film('making-pizza'),
+    services: ['Food video'],
+    featured: false,
+  },
+  {
+    slug: 'the-book-store',
+    title: 'The book store',
+    category: 'products',
+    summary: 'Shelves, spines and wrapped surprises: a slow look around a book store.',
+    cover: hd('bookstore-1', 'The green shelves of a book store, full to the ceiling'),
+    gallery: [
+      hd('bookstore-2', 'Books wrapped in brown paper with handwritten tags'),
+      hd('bookstore-3', 'Old hardbacks lined up on a glass counter'),
+      hd('bookstore-4', 'A row of blue spines reflected in the counter'),
+    ],
+    video: film('book-store'),
+    services: ['Promotional video'],
+    featured: false,
+  },
+  {
+    slug: 'learner-a-plus',
+    title: 'Learner A Plus',
+    category: 'film',
+    summary: 'A commercial for a driving school: one nervous learner, one calm instructor.',
+    cover: hd('learner-1', 'A learner driver and his instructor talking in a parked car'),
+    gallery: [
+      hd('learner-2', 'The instructor opening the car door'),
+      hd('learner-3', 'The road ahead, seen from the back seat'),
+    ],
+    video: film('learner-a-plus'),
+    services: ['Commercial'],
+    featured: false,
+  },
+  {
+    slug: 'cincotta-dry-eyes',
+    title: 'Cincotta: Dry eyes',
+    category: 'products',
+    summary: 'A social spot for Cincotta Discount Chemist, with help from a stranger in the passenger seat.',
+    cover: hd('cincotta-eyes-3', 'A man rubbing a tired eye at his laptop', '60% 40%'),
+    gallery: [
+      hd('cincotta-eyes-1', 'A masked passenger holding out a box of eye drops'),
+      hd('cincotta-eyes-2', 'A man drinking coffee in a corridor of blue doors'),
+    ],
+    video: film('cincotta-dry-eyes'),
+    services: ['Social media video'],
+    featured: false,
+  },
+  {
+    slug: 'cincotta-on-site',
+    title: 'Cincotta: On site',
+    category: 'products',
+    summary: 'A vertical social spot for Cincotta Discount Chemist: the same masked helper, a heavier lift.',
+    cover: own('cincotta-joint-1', 1080, 1920, 'A masked helper carrying a worker in a hard hat over his shoulder', '50% 38%'),
+    gallery: [],
+    video: film('cincotta-on-site', 1080, 1920),
+    services: ['Social media video'],
+    featured: false,
+  },
+]
 
 /** Facts the brief did not give. null renders as a marked gap, never a guess. */
 export const contact = {
-  email: null as string | null,
+  email: 'teamdespond@gmail.com' as string | null,
   phone: null as string | null,
   instagram: null as string | null,
-  facebook: null as string | null,
+  facebook: 'https://www.facebook.com/despondteam' as string | null,
+  youtube: 'https://www.youtube.com/@teamdespond5685' as string | null,
   city: 'Sydney, Australia',
 }
 

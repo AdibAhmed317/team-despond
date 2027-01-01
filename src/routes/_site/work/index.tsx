@@ -33,7 +33,7 @@ function Work() {
         <div className="container">
           <RiseWords as="h1" trigger="onLoad" text="The work" />
           <nav className="filters" aria-label="Filter by category">
-            <Link to="/work" search={{}} className="filter" aria-current={!category ? 'page' : undefined}>
+            <Link to="/work" search={{}} activeOptions={{ exact: true }} className="filter" aria-current={!category ? 'page' : undefined}>
               All
             </Link>
             {services.map((s) => (
@@ -61,7 +61,7 @@ function Work() {
                 <Reveal as="li" key={p.slug} delay={(i % 3) * 0.08}>
                   <Link to="/work/$slug" params={{ slug: p.slug }} className="card">
                     <Photo
-                      photo={p.cover}
+                      photo={p.posters?.[0] ?? p.cover}
                       slot={`work-${p.slug}`}
                       vt={`project-${p.slug}`}
                       want={`Cover frame for ${p.title}`}

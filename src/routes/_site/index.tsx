@@ -6,14 +6,17 @@ import { EnquiryForm } from '#/components/EnquiryForm'
 import { Fill, Socials } from '#/components/Chrome'
 import { Reveal, RiseWords } from '#/components/motion'
 import { Dolly } from '#/components/Dolly'
-import { contact, photos, serviceBySlug } from '#/content/site'
+import { contact, serviceBySlug } from '#/content/site'
 import type { Project } from '#/content/site'
 import { listProjects, listServices } from '#/server/content'
 
 export const Route = createFileRoute('/_site/')({
   loader: async () => {
-    const [services, featured] = await Promise.all([listServices(), listProjects({ data: { featured: true } })])
-    return { services, featured }
+    const [services, projects] = await Promise.all([listServices(), listProjects()])
+    // The dolly's frames: every cover first, then second frames, third frames and so on.
+    const rolls = projects.map((p) => [p.cover, ...p.gallery])
+    const frames = [0, 1, 2, 3].flatMap((n) => rolls.flatMap((r) => r[n] ?? [])).slice(0, 18)
+    return { services, featured: projects.filter((p) => p.featured), frames }
   },
   component: Home,
 })
@@ -37,12 +40,9 @@ const statementFoot = (
     </Link>
   </>
 )
-// The dolly's frames: every photo once, the four kinds of work dealt in turn.
-const all = Object.values(photos)
-const dollyPhotos = all.map((_, i) => all[(i % 4) * (all.length / 4) + Math.floor(i / 4)]).filter(Boolean)
 
 function Home() {
-  const { services, featured } = Route.useLoaderData()
+  const { services, featured, frames } = Route.useLoaderData()
 
   return (
     <>
@@ -82,7 +82,7 @@ function Home() {
 
       <FeaturedWork projects={featured} />
 
-      <Dolly id="about-head" line={statement} photos={dollyPhotos} foot={statementFoot} fallback={
+      <Dolly id="about-head" line={statement} photos={frames} foot={statementFoot} fallback={
         <section className="section well grained" aria-labelledby="about-head">
           <div className="container statement">
             <RiseWords id="about-head" className="statement__line" text={statement} />

@@ -11,7 +11,7 @@ export const Route = createFileRoute('/_site/work/$slug')({
       ? [
           { title: `${loaderData.project.title}: Team Despond` },
           { name: 'description', content: loaderData.project.summary },
-          { property: 'og:image', content: loaderData.project.cover.src },
+          { property: 'og:image', content: loaderData.ogImage },
         ]
       : [],
   }),
@@ -23,6 +23,7 @@ function ProjectPage() {
   const service = serviceBySlug(p.category)
   const facts = [
     ['Category', service?.name],
+    ['Direction', p.director],
     ['Client', p.client],
     ['Location', p.location],
     ['Services', p.services?.join(', ')],
@@ -82,6 +83,22 @@ function ProjectPage() {
                 slot={`gallery-${i + 1}`}
                 sizes="(min-width: 60rem) 66vw, 100vw"
                 className={`gallery__item gallery__item--${(i % 3) + 1}`}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {p.posters?.length ? (
+        <section className="section section--top0" aria-label="Posters">
+          <div className="container posters">
+            {p.posters.map((g, i) => (
+              <Photo
+                key={g.src}
+                photo={g}
+                slot={`poster-${i + 1}`}
+                sizes="(min-width: 40rem) 420px, 100vw"
+                style={{ aspectRatio: `${g.width} / ${g.height}` }}
               />
             ))}
           </div>

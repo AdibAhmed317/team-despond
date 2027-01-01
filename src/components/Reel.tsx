@@ -39,7 +39,7 @@ function ReelStage({ projects, nameOf }: { projects: Project[]; nameOf: (slug: s
       title: p.title,
       category: nameOf(p.category),
       src: ph.src.replace('/1280px-', '/960px-'),
-      aspect: Math.min(1.7, Math.max(0.72, ph.width / ph.height)),
+      aspect: Math.min(1.8, Math.max(0.66, ph.width / ph.height)),
     })),
   )
 

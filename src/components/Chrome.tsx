@@ -70,6 +70,11 @@ export function Socials() {
       <li>
         {contact.facebook ? <a href={contact.facebook}>Facebook</a> : <Fill>Facebook link</Fill>}
       </li>
+      {contact.youtube ? (
+        <li>
+          <a href={contact.youtube}>YouTube</a>
+        </li>
+      ) : null}
     </ul>
   )
 }

@@ -15,16 +15,17 @@ type Props = {
   children?: React.ReactNode
   /** View-transition name: the same name on two pages makes the photo morph between them. */
   vt?: string
+  style?: React.CSSProperties
 }
 
-export function Photo({ photo, slot, want, sizes = '100vw', priority, cors, className, imgClassName, children, vt }: Props) {
+export function Photo({ photo, slot, want, sizes = '100vw', priority, cors, className, imgClassName, children, vt, style }: Props) {
   const vtStyle = vt ? ({ viewTransitionName: vt, viewTransitionClass: 'photo' } as React.CSSProperties) : undefined
   return (
-    <figure className={cn('photo', className)} data-slot={slot} data-alt={want ?? photo.alt} style={vtStyle}>
+    <figure className={cn('photo', className)} data-slot={slot} data-alt={want ?? photo.alt} style={{ ...style, ...vtStyle }}>
       <img
         className={imgClassName}
         src={photo.src}
-        srcSet={srcSet(photo.src)}
+        srcSet={srcSet(photo)}
         sizes={sizes}
         width={photo.width}
         height={photo.height}

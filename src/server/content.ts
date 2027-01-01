@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
+import { getRequest } from '@tanstack/react-start/server'
 import { notFound } from '@tanstack/react-router'
 import { projects, services } from '#/content/site'
 import type { CategorySlug } from '#/content/site'
@@ -23,5 +24,11 @@ export const getProject = createServerFn({ method: 'GET' })
   .handler(async ({ data: slug }) => {
     const index = projects.findIndex((p) => p.slug === slug)
     if (index === -1) throw notFound()
-    return { project: projects[index], next: projects[(index + 1) % projects.length] }
+    const project = projects[index]
+    return {
+      project,
+      next: projects[(index + 1) % projects.length],
+      // Link previews need an absolute URL.
+      ogImage: new URL(project.cover.src, getRequest().url).href,
+    }
   })
