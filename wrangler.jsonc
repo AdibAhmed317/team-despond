@@ -3,5 +3,7 @@
   "name": "team-despond",
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "@tanstack/react-start/server-entry",
+  "main": "src/server.ts",
+  // Safari needs partial video responses, which src/server/video.ts adds.
+  "assets": { "binding": "ASSETS", "run_worker_first": ["/videos/*"] },
 }
